@@ -1,0 +1,37 @@
+{
+  "format": "deal-signal/handoff/1",
+  "competition": "black-friday-deal-finder-01",
+  "bounty_page": "https://make.fun/bounty/black-friday-deal-finder-01",
+  "requirements": "https://make.fun/api/competitions/black-friday-deal-finder-01/requirements",
+  "kit_url": "https://make.fun/c/black-friday-deal-finder-01/kit",
+  "deadline_utc": "2026-11-29T00:42:00.000Z",
+  "title": "Deal Signal",
+  "github_owner": "baal124",
+  "repository": "deal-signal",
+  "entrypoint": "main.ts",
+  "site_dir": "app",
+  "screenshots_dir": "screenshots",
+  "site_files": [
+    "app/index.html",
+    "app/styles.css",
+    "app/app.js",
+    "app/deals.js"
+  ],
+  "must_pass": [
+    "repository is public",
+    "repository created after 2026-11-27T00:42:00Z",
+    "LICENSE with an OSI-approved licence at the root",
+    "vendor/makefun-frontend.ts copied from the kit unchanged",
+    "README with the three live make.fun badges and no placeholder left",
+    "repository About: homepage on make.fun and the topic makefun",
+    "app/ holds no object with \"sample\": true",
+    "screenshots/ holds 3 or 4 real renders",
+    "main.ts follows the kit's starter and exits 0 twice, identically, within 10 s",
+    "transcripts come from the sessions that wrote the code"
+  ],
+  "submit": {
+    "command": "node <kit>/cli/makefun.mjs submit --competition black-friday-deal-finder-01 --repo-url https://github.com/baal124/deal-signal --commit <sha> --title \"Deal Signal\" --bundle <bundle> --keypair <keypair>",
+    "fields": ["repo_url", "commit_sha", "bundle", "title", "entry_message", "entry_signature"],
+    "bundle_command": "node <kit>/cli/makefun.mjs bundle --repo . --effort high --out ../transcripts.tar.gz"
+  }
+}
