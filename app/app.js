@@ -2,10 +2,11 @@
    deal-quality signal. No network requests: the deals are in deals.js,
    loaded before this file.
  *
- * The board also reads its starting state from the URL query string
+ * The board reads its starting state from the URL query string
  * (?q=, ?signal=, ?category=, ?store=, ?minoff=, ?last24=, ?sort=,
- * ?deal=<id>) so any view of the board can be linked to and reproduced —
- * that is how the screenshots in ../screenshots were taken. */
+ * ?deal=<id>) and writes the state back on every change, so any view of
+ * the board can be linked to and reproduced — that is how the
+ * screenshots in ../screenshots were taken. */
 (function () {
   "use strict";
 
@@ -326,12 +327,38 @@
     );
   }
 
+  /* Keep the address bar describing the current view, so a filtered
+     board can be shared or bookmarked and lands exactly here. On
+     file:// some browsers refuse history writes — the board itself
+     does not care, so failures are ignored. */
+  function syncUrl() {
+    var p = new URLSearchParams();
+    if (state.q) p.set("q", state.q);
+    if (state.sig !== "all") p.set("signal", state.sig);
+    if (state.cat !== "all") p.set("category", state.cat);
+    if (state.stores.length) p.set("store", state.stores.join(","));
+    if (state.minoff > 0) p.set("minoff", String(state.minoff));
+    if (state.last24) p.set("last24", "1");
+    if (state.sort !== "off") p.set("sort", state.sort);
+    var qs = p.toString();
+    try {
+      window.history.replaceState(
+        null,
+        "",
+        window.location.pathname + (qs ? "?" + qs : "")
+      );
+    } catch (err) {
+      /* file:// — the view still works, it just is not in the URL */
+    }
+  }
+
   function render() {
     var list = filtered();
     $("#grid").innerHTML = list.map(card).join("");
     $("#empty").hidden = list.length > 0;
     renderCount(list.length);
     renderChips();
+    syncUrl();
   }
 
   /* ---------- detail sheet ---------- */
