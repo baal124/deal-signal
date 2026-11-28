@@ -1,48 +1,44 @@
-/**
- * Entrypoint for make.fun's black-friday-deal-finder-01 (program/v1).
- *
- * The grader runs: `node /bot/main.ts` with no network, /bot read-only, /output
- * writable, 1 CPU, 1024 MB, 10 s of wall time, exit code 0 — twice, and both runs
- * must write the same thing.
- *
- * IMPORTANT: the competition kit (`GET /c/black-friday-deal-finder-01/kit`) ships
- * its own starter main.ts and describes exactly what `out/` must hold. Use the
- * kit's starter as the contract and keep this file only as a fallback for a plain
- * "copy the site and its screenshots into out/" reading of the brief. Never guess
- * against the kit: read the starter first.
- *
- * No network, no wall-clock time, no unseeded randomness: the output must be
- * byte-identical between two runs.
- */
-import { cp, mkdir, readdir, writeFile } from "node:fs/promises";
+// Deal Signal — entrypoint for make.fun's black-friday-deal-finder-01
+// (program/v1 harness, Node 22, standard library only).
+//
+// The site is the app/ folder beside this file: plain static files a browser
+// opens at app/index.html, no build step, and nothing it shows loads over
+// the network. This program hands the entry in: it copies app/ and
+// screenshots/ into the output directory and writes dossier.json there —
+// the summary the judge reads — using the vendored make.fun library.
+// vendor/makefun-frontend.ts stays byte-for-byte the kit's file, because
+// the scorer requires dossier.json to be exactly what its own copy writes.
+//
+// The run is deterministic: no network, no clock, no randomness, so two
+// runs write the same bytes. Outside the grader's container,
+// MAKEFUN_OUTPUT_DIR stands in for /output:
+//   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
+
+import { cpSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { buildDossier } from "./vendor/makefun-frontend.ts";
 
-const BOT = process.env.MAKEFUN_BOT_DIR ?? "/bot";
-const OUT = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
+const here = fileURLToPath(new URL(".", import.meta.url));
+const out = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
 
-async function copyDir(from: string, to: string): Promise<string[]> {
-  const names = await readdir(from);
-  await mkdir(to, { recursive: true });
-  for (const name of names.sort()) {
-    await cp(join(from, name), join(to, name), { recursive: true });
-  }
-  return names.sort();
+mkdirSync(out, { recursive: true });
+cpSync(join(here, "app"), join(out, "app"), { recursive: true });
+mkdirSync(join(out, "screenshots"), { recursive: true });
+if (existsSync(join(here, "screenshots"))) {
+  cpSync(join(here, "screenshots"), join(out, "screenshots"), { recursive: true });
 }
 
-async function main(): Promise<void> {
-  const site = await copyDir(join(BOT, "app"), join(OUT, "site"));
-  const shots = await copyDir(join(BOT, "screenshots"), join(OUT, "screenshots"));
-
-  const manifest = {
-    format: "deal-signal/out/1",
-    site,
-    screenshots: shots
-  };
-  await writeFile(join(OUT, "manifest.json"), JSON.stringify(manifest, null, 2) + "\n", "utf8");
-  console.log(`wrote ${site.length} site files and ${shots.length} screenshots to ${OUT}`);
-}
-
-main().catch((err: unknown) => {
-  console.error(err instanceof Error ? err.message : String(err));
-  process.exit(1);
-});
+// The scorer's own caps (the kit's gate): only text_max_bytes shapes the
+// dossier bytes; the rest refuse an entry the scorer would refuse anyway —
+// more than 4 screenshots or one over 256 KiB, more than 993 files and
+// directories in app/, or more than 16 MiB of app files.
+writeFileSync(
+  join(out, "dossier.json"),
+  buildDossier(out, {
+    text_max_bytes: 163840,
+    screenshots: { max: 4, max_bytes: 262144 },
+    app_max_files: 993,
+    app_max_bytes: 16777216
+  })
+);

@@ -1,5 +1,11 @@
-/* Deal Signal — filters, search, sorting and the deal-quality signal.
-   No network requests: the deals are in deals.js, loaded before this file. */
+/* Deal Signal — search, filters, sorting, the detail sheet and the
+   deal-quality signal. No network requests: the deals are in deals.js,
+   loaded before this file.
+ *
+ * The board also reads its starting state from the URL query string
+ * (?q=, ?signal=, ?category=, ?store=, ?minoff=, ?last24=, ?sort=,
+ * ?deal=<id>) so any view of the board can be linked to and reproduced —
+ * that is how the screenshots in ../screenshots were taken. */
 (function () {
   "use strict";
 
@@ -22,12 +28,14 @@
     return document.querySelector(sel);
   }
 
+  /* ---------- numbers ---------- */
+
   function money(n) {
-    var cents = Math.round(n * 100) % 100 !== 0;
+    var hasCents = Math.round(n * 100) % 100 !== 0;
     return (
       "$" +
       n.toLocaleString("en-US", {
-        minimumFractionDigits: cents ? 2 : 0,
+        minimumFractionDigits: hasCents ? 2 : 0,
         maximumFractionDigits: 2
       })
     );
@@ -49,8 +57,7 @@
     var mins = Math.max(0, Math.round((NOW - Date.parse(ts)) / 60000));
     if (mins < 1) return "just now";
     if (mins < 60) return mins + "m ago";
-    var hours = Math.round(mins / 60);
-    return hours + "h ago";
+    return Math.round(mins / 60) + "h ago";
   }
 
   function stamp(ts) {
@@ -64,8 +71,9 @@
     return money(diff) + " above its 90-day low of " + money(d.low90);
   }
 
-  /* The signal is the point of the board: a discount is only a deal if it beats
-     what the product has actually been selling for. */
+  /* The signal is the point of the board: a discount only counts as a deal
+     if it beats what the product has actually been selling for. A big
+     percentage off a price nobody paid is marketing, not a deal. */
   function signal(d) {
     var off = discount(d);
     var atLow = d.sale <= d.low90 * 1.001;
@@ -96,6 +104,8 @@
       why: "Just " + pct(off) + " off — this is not a Black Friday price, " + lowLine(d) + "."
     };
   }
+
+  /* ---------- filtering ---------- */
 
   function matches(d) {
     if (state.sig !== "all" && signal(d).key !== state.sig) return false;
@@ -132,11 +142,11 @@
 
   function renderStats() {
     var stores = {};
-    var lows = 0;
+    var atLow = 0;
     var offs = [];
     DEALS.forEach(function (d) {
       stores[d.store] = true;
-      if (signal(d).key === "record") lows += 1;
+      if (signal(d).key === "record") atLow += 1;
       offs.push(discount(d) * 100);
     });
     offs.sort(function (a, b) {
@@ -148,7 +158,7 @@
       ["Deals on the board", DEALS.length],
       ["Stores", Object.keys(stores).length],
       ["Median discount", median + "%"],
-      ["At a 90-day low", lows],
+      ["At a 90-day low", atLow],
       ["Last sweep", stamp(NOW).slice(11, 16) + " <small>UTC</small>"]
     ];
 
@@ -267,6 +277,8 @@
     $("#fcount").textContent = active ? active + " active" : "none";
   }
 
+  /* ---------- cards ---------- */
+
   function card(d) {
     var s = signal(d);
     var off = discount(d);
@@ -322,7 +334,7 @@
     renderChips();
   }
 
-  /* ---------- sheet ---------- */
+  /* ---------- detail sheet ---------- */
 
   function openSheet(id) {
     var d = DEALS.filter(function (x) {
@@ -388,7 +400,7 @@
       " ↗</a>" +
       '<button class="sheet-close" type="button" id="sheetclose">Close</button>' +
       "</div>" +
-      '<p class="sheet-note">The link is the store\'s own product page. Stock and price can change after ' +
+      '<p class="sheet-note">The link is the store\'s own product page, with no affiliate tag added. Stock and price can change after ' +
       stamp(d.checkedAt) +
       "; confirm it at the store before you buy.</p>";
 
@@ -416,6 +428,7 @@
       render();
       return;
     }
+    if (e.target.closest("a")) return; // store links leave the board
     var cardEl = e.target.closest(".card");
     if (cardEl) openSheet(cardEl.dataset.id);
   });
@@ -429,7 +442,11 @@
       if (!$("#sheet").hidden) closeSheet();
       else if (document.activeElement === $("#find")) $("#find").blur();
     }
-    if ((e.key === "Enter" || e.key === " ") && document.activeElement.classList.contains("card")) {
+    if (
+      (e.key === "Enter" || e.key === " ") &&
+      document.activeElement &&
+      document.activeElement.classList.contains("card")
+    ) {
       e.preventDefault();
       openSheet(document.activeElement.dataset.id);
     }
@@ -473,9 +490,11 @@
     state.stores = [];
     state.minoff = 0;
     state.last24 = false;
+    state.sort = "off";
     $("#find").value = "";
     $("#minoff").value = "0";
     $("#last24").checked = false;
+    $("#sort").value = "off";
     syncRange();
     render();
   }
@@ -491,10 +510,46 @@
 
   $("#sheetback").addEventListener("click", closeSheet);
 
+  /* ---------- starting state from the URL ---------- */
+
+  function applyParams() {
+    var p = new URLSearchParams(window.location.search);
+    if (p.get("q")) {
+      state.q = p.get("q").trim().toLowerCase();
+      $("#find").value = p.get("q");
+    }
+    if (p.get("signal")) state.sig = p.get("signal");
+    if (p.get("category")) state.cat = p.get("category");
+    if (p.get("store")) {
+      state.stores = p
+        .get("store")
+        .split(",")
+        .map(function (s) {
+          return s.trim();
+        })
+        .filter(Boolean);
+    }
+    if (p.get("minoff")) {
+      state.minoff = Number(p.get("minoff")) || 0;
+      $("#minoff").value = String(state.minoff);
+    }
+    if (p.get("last24") === "1") {
+      state.last24 = true;
+      $("#last24").checked = true;
+    }
+    if (p.get("sort")) {
+      state.sort = p.get("sort");
+      $("#sort").value = state.sort;
+    }
+    return p.get("deal");
+  }
+
   /* ---------- boot ---------- */
 
+  var dealParam = applyParams();
   renderStamp();
   renderStats();
   syncRange();
   render();
+  if (dealParam) openSheet(dealParam);
 })();

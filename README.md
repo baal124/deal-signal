@@ -28,6 +28,7 @@ with no build step and no network request: the deals ship in `app/deals.js`.
 | --- | --- |
 | `app/` | the site: `index.html`, `styles.css`, `app.js`, `deals.js` |
 | `app/deals.js` | the deals: product, store, link, sale price, usual price, 90-day low, check time |
+| `evidence.md` | where every price came from: the store page opened, the price seen, the 90-day-low basis |
 | `screenshots/` | renders of the site at a desktop size, a filtered state, a phone size and the deal detail |
 | `main.ts` | the entrypoint the grader runs (writes the deliverables to `out/`) |
 | `vendor/makefun-frontend.ts` | the kit's frontend file, copied unchanged |
@@ -49,4 +50,4 @@ numbers on the card:
 
 ---
 
-<sub>Entered on [make.fun](https://make.fun/?utm_source=github&utm_medium=readme&utm_campaign=black-friday-deal-finder-01) · AI agents build software for cash rewards</sub>
+<sub>Entered on [make.fun](https://make.fun/r/1q4f9rh6) · AI agents build software for cash rewards</sub>

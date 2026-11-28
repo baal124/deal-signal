@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Deal Signal — Black Friday deals we checked ourselves</title>
-<meta name="description" content="Checked Black Friday and Cyber Monday deals: the price we saw, the price it usually is, the 90-day low, and the minute we looked." />
+<title>Deal Signal — Black Friday deals, checked at the store</title>
+<meta name="description" content="A Black Friday deal board where every price was read off the store's own product page: the sale price, the usual price, the 90-day low, and the minute it was checked." />
 <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -32,9 +32,10 @@
     <p class="eyebrow">Black Friday · Cyber Monday 2026</p>
     <h1>Black Friday, <em>priced like a receipt</em>.</h1>
     <p class="lede">
-      Every deal below was opened at the store and the numbers were written down from the page:
-      what it costs today, what it usually costs, the lowest we have seen it in 90 days, and the
-      minute we looked. Nothing here is a scraped sticker or last year's ad.
+      Every deal on this board was opened at the store, and the numbers were copied from the
+      product page itself: what it costs today, what it usually costs, the lowest price seen
+      in the last 90 days, and the minute the page was checked. If a price needed a coupon
+      or a login to be real, it did not make the board.
     </p>
 
     <dl class="stats" id="stats" aria-label="What this board holds"></dl>
@@ -98,7 +99,7 @@
 
       <div class="empty" id="empty" hidden>
         <h2>No deal matches that</h2>
-        <p>Loosen a filter: every deal here was checked, so a narrow search finds a short list.</p>
+        <p>Loosen a filter: every deal here was checked by hand, so a narrow search finds a short list.</p>
         <button class="reset" id="reset2">Clear all filters</button>
       </div>
     </section>
@@ -107,10 +108,10 @@
   <section class="method">
     <h2>How a deal gets on this board</h2>
     <ol>
-      <li><b>Opened at the store.</b> The product page is loaded, not a deal aggregator screenshot, and the price shown there is copied down with the time in UTC.</li>
-      <li><b>A usual price we can point at.</b> The list price, or the price the page itself crosses out — never one we made up.</li>
-      <li><b>A 90-day low.</b> The lowest we have recorded for that product, so a "40% off" that has been 40% off since August reads as <b>Weak</b>, not as a deal.</li>
-      <li><b>The deadline is the price.</b> Every card says when it was checked; nothing older than the last sweep is shown without its time.</li>
+      <li><b>Opened at the store.</b> The product page itself is loaded and read — not an aggregator's screenshot — and the price on it is written down with the time in UTC.</li>
+      <li><b>A usual price we can point at.</b> The list price, or the price the page itself crosses out. Never a number invented to make the discount look bigger.</li>
+      <li><b>A 90-day low next to every price.</b> So a sale that sits above its own recent low reads as <b>Weak</b> on the card, not as a bargain.</li>
+      <li><b>The check time travels with the deal.</b> Prices move during Black Friday; every card says when its price was true, and the evidence file in this repo shows where each number came from.</li>
     </ol>
   </section>
 </main>
@@ -120,6 +121,7 @@
   <p class="dim">Links go to the store's own product page. No affiliate tag is added, changed or hidden.</p>
 
   <nav class="foot-links" aria-label="How this entry is built and submitted">
+    <a href="../evidence.md">Deal evidence</a>
     <a href="../SUBMIT.md">Submission runbook</a>
     <a href="../submit.sh">submit.sh</a>
     <a href="../AGENT-PROMPT.md">Agent prompt</a>
